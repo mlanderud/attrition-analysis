@@ -25,9 +25,16 @@ def clean_employee_data(df: pd.DataFrame) -> pd.DataFrame:
 
     cleaned = df.copy()
     cleaned["department"] = cleaned["department"].fillna("Unknown").str.strip()
-    cleaned["overtime"] = cleaned["overtime"].fillna("No").str.strip()
-    cleaned["travel_frequency"] = cleaned["travel_frequency"].fillna("Rarely").str.strip()
+    cleaned["overtime"] = cleaned["overtime"].fillna("No").str.strip().str.title()
+    cleaned["travel_frequency"] = cleaned["travel_frequency"].fillna("Rarely").str.strip().str.title()
     cleaned["attrition"] = cleaned["attrition"].astype(str).str.strip().str.title()
+
+    # Every employee must have a known attrition status, otherwise rates are wrong
+    invalid = ~cleaned["attrition"].isin(["Yes", "No"])
+    if invalid.any():
+        bad_ids = cleaned.loc[invalid, "employee_id"].tolist()
+        raise ValueError(f"Attrition must be Yes or No. Invalid rows for employee_id: {bad_ids}")
+
     cleaned["job_satisfaction"] = cleaned["job_satisfaction"].fillna(3)
     cleaned["monthly_income"] = cleaned["monthly_income"].fillna(cleaned["monthly_income"].median())
     return cleaned
